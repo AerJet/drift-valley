@@ -1,0 +1,210 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --cream: #faf3e0;
+    --sage: #8fa893;
+    --dusk: #231e30;
+    --wood: #5c4033;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--dusk);
+  }
+
+  body {
+    font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
+    color: var(--cream);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  ::selection {
+    background: rgba(232, 180, 75, 0.35);
+    color: var(--cream);
+  }
+
+  input,
+  textarea {
+    font-family: inherit;
+  }
+
+  /* thin, warm scrollbars for the drawers */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(250, 243, 224, 0.22) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(250, 243, 224, 0.18);
+    border-radius: 99px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(250, 243, 224, 0.3);
+  }
+}
+
+@layer components {
+  /* the one card language of the valley */
+  .cozy-card {
+    @apply rounded-2xl border border-wood/60 bg-dusk/80 shadow-cozy backdrop-blur-md;
+    background-image: linear-gradient(180deg, rgba(58, 51, 80, 0.5), rgba(25, 21, 36, 0.72));
+  }
+
+  .cozy-card-soft {
+    @apply rounded-2xl border border-cream/10 bg-dusk/70 backdrop-blur-md;
+    background-image: linear-gradient(180deg, rgba(58, 51, 80, 0.36), rgba(25, 21, 36, 0.58));
+  }
+
+  .pixel-label {
+    @apply font-pixel text-[10px] uppercase leading-none tracking-[0.14em] text-cream/50;
+  }
+
+  .pixel-badge {
+    @apply inline-flex items-center gap-1.5 rounded-lg border border-cream/10 bg-dusk/60 px-2 py-1 font-pixel text-[9px] uppercase tracking-[0.1em] text-cream/80;
+  }
+
+  .cozy-input {
+    @apply w-full rounded-xl border border-cream/15 bg-dusk/60 px-3 py-2 text-[13px] font-semibold text-cream placeholder:text-cream/30 outline-none transition;
+  }
+  .cozy-input:focus {
+    @apply border-sage/70 bg-dusk/80 ring-2 ring-sage/20;
+  }
+
+  .cozy-chip {
+    @apply rounded-lg border border-cream/12 bg-cream/5 px-2.5 py-1 text-[11px] font-bold text-cream/70 transition;
+  }
+  .cozy-chip:hover {
+    @apply border-sage/50 bg-sage/15 text-cream;
+  }
+  .cozy-chip-active {
+    @apply border-sage/60 bg-sage/25 text-cream;
+  }
+
+  .hairline {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-cream/12 to-transparent;
+  }
+
+  .wood-divider {
+    @apply h-[2px] w-full rounded-full bg-wood/50;
+  }
+
+  .glass-hi {
+    box-shadow:
+      inset 0 1px 0 rgba(250, 243, 224, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  .keycap {
+    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-wood/70 bg-cream px-1 font-pixel text-[9px] leading-none text-ink shadow-[0_2px_0_0_rgba(92,64,51,0.9)];
+  }
+
+  .dock-btn {
+    @apply relative grid h-10 w-10 place-items-center rounded-xl border border-cream/10 bg-dusk/70 text-cream/70 backdrop-blur-md transition;
+  }
+  .dock-btn:hover {
+    @apply border-sage/60 bg-sage/20 text-cream;
+  }
+  .dock-btn-active {
+    @apply border-sage/70 bg-sage/25 text-cream;
+  }
+}
+
+@layer utilities {
+  .text-shadow-cozy {
+    text-shadow: 0 1px 0 rgba(25, 21, 36, 0.55);
+  }
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@layer components {
+  .cozy-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 14px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .cozy-range::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 99px;
+    background: linear-gradient(
+      to right,
+      var(--range-fill, #8fa893) 0%,
+      var(--range-fill, #8fa893) var(--range-pct, 40%),
+      rgba(250, 243, 224, 0.14) var(--range-pct, 40%),
+      rgba(250, 243, 224, 0.14) 100%
+    );
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .cozy-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -4px;
+    border-radius: 4px;
+    background: #faf3e0;
+    border: 1px solid #5c4033;
+    box-shadow: 0 2px 0 rgba(25, 21, 36, 0.5);
+    transition: transform 0.12s ease;
+  }
+  .cozy-range:hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+  .cozy-range::-moz-range-track {
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(250, 243, 224, 0.14);
+  }
+  .cozy-range::-moz-range-progress {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--range-fill, #8fa893);
+  }
+  .cozy-range::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+    background: #faf3e0;
+    border: 1px solid #5c4033;
+  }
+}
