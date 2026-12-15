@@ -373,11 +373,7 @@ export const useGameStore = create<GameStore>()(
           };
         }),
 
-      startTimer: () =>
-        set((s) => ({
-          timer: { ...s.timer, phase: 'running' },
-          hud: 'focus',
-        })),
+      startTimer: () => set((s) => ({ timer: { ...s.timer, phase: 'running' } })),
 
       pauseTimer: () => set((s) => ({ timer: { ...s.timer, phase: 'paused' }, sitting: false })),
 

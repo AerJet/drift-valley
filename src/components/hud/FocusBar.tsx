@@ -59,8 +59,9 @@ function TimerRing({ progress }: { progress: number }) {
 }
 
 export function FocusBar() {
-  const [expanded, setExpanded] = useState(false);
-  const [tab, setTab] = useState<Tab>('timer');
+  const hud = useGameStore((s) => s.hud);
+  const expanded = hud === 'focus' || hud === 'todos' || hud === 'habits';
+  const tab: Tab = hud === 'todos' ? 'todos' : hud === 'habits' ? 'habits' : 'timer';
   const [todoDraft, setTodoDraft] = useState('');
   const [habitDraft, setHabitDraft] = useState('');
   const [habitIcon, setHabitIcon] = useState<HabitIcon>('leaf');
@@ -152,8 +153,9 @@ export function FocusBar() {
             </button>
             <button
               onClick={() => {
-                setExpanded((v) => !v);
                 audio.play(expanded ? 'close' : 'open');
+                if (expanded) useGameStore.getState().closePanel();
+                else useGameStore.getState().openPanel('focus');
               }}
               aria-label={expanded ? 'Collapse focus bar' : 'Expand focus bar'}
               className="grid h-9 w-9 place-items-center rounded-xl border border-cream/8 text-cream/40 transition hover:bg-cream/10 hover:text-cream"
@@ -200,8 +202,8 @@ export function FocusBar() {
                   <button
                     key={t.id}
                     onClick={() => {
-                      setTab(t.id);
                       audio.play('tap');
+                      useGameStore.getState().openPanel(t.id === 'timer' ? 'focus' : t.id);
                     }}
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition ${
                       tab === t.id ? 'bg-sage/20 text-cream ring-1 ring-sage/35' : 'text-cream/45 hover:bg-cream/5'
@@ -228,14 +230,14 @@ export function FocusBar() {
                             st.setTimerMode(p.id as 'focus' | 'shortBreak' | 'longBreak');
                             audio.play('tap');
                           }}
-                          className={`rounded-lg border px-1 py-1.5 text-[10.5px] font-extrabold transition ${
+                          className={`whitespace-nowrap rounded-lg border px-1 py-1.5 text-[10px] font-extrabold transition ${
                             timer.mode === p.id
                               ? 'border-sage/50 bg-sage/20 text-cream'
                               : 'border-cream/10 bg-cream/5 text-cream/55 hover:text-cream'
                           }`}
                         >
                           {p.label}
-                          <span className="ml-1 font-pixel text-[8px] text-cream/35">{p.mins}m</span>
+                          <span className="ml-1 font-pixel text-[8px] text-cream/35">{p.mins}</span>
                         </button>
                       ))}
                       <button

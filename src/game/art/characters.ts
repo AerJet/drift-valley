@@ -55,31 +55,44 @@ function drawHead(
     bunnyEar(-4, 1);
     bunnyEar(4, -1);
   } else if (animal === 'cat') {
-    const catEar = (dirSign: number) => {
-      for (let y = -6; y <= 3; y += 1) {
-        const w = 5 - Math.max(0, y + 6) * 0.55;
-        const base = dirSign * -(Math.floor(w / 2));
-        box(base + (dirSign < 0 ? 0 : -Math.ceil(w) + 1), y, Math.ceil(w), 1, C.ink);
-        if (y > -5) {
-          box(base + (dirSign < 0 ? 1 : -Math.ceil(w) + 2), y, Math.max(1, Math.ceil(w) - 2), 1, fur.base);
-          if (y > -3 && y < 1) px(base + (dirSign < 0 ? 2 : -Math.ceil(w) + 3), y, fur.inner);
-        }
-      }
+    const catEar = (side: -1 | 1) => {
+      const rows: [number, number][] = [
+        [-7, -5],
+        [-7, -4],
+        [-8, -4],
+        [-8, -3],
+        [-8, -3],
+        [-9, -3],
+      ];
+      rows.forEach(([a, b], i) => {
+        const y = -7 + i;
+        const x0 = side < 0 ? a : -b;
+        const x1 = side < 0 ? b : -a;
+        box(x0 - 1, y, x1 - x0 + 3, 1, C.ink);
+        box(x0, y, x1 - x0 + 1, 1, fur.base);
+        if (i > 1 && i < 5) box(x0 + 1, y, Math.max(1, x1 - x0 - 1), 1, fur.inner);
+      });
     };
     catEar(-1);
     catEar(1);
   } else {
-    const foxEar = (dirSign: number) => {
-      for (let y = -8; y <= 3; y += 1) {
-        const w = 6 - Math.max(0, y + 8) * 0.5;
-        const base = dirSign * -(Math.floor(w / 2));
-        box(base + (dirSign < 0 ? 0 : -Math.ceil(w) + 1), y, Math.ceil(w), 1, C.ink);
-        if (y > -7) {
-          const inner = Math.max(1, Math.ceil(w) - 2);
-          box(base + (dirSign < 0 ? 1 : -Math.ceil(w) + 2), y, inner, 1, y < -4 ? (fur.tip ?? C.ink) : fur.base);
-          if (y > -2) px(base + (dirSign < 0 ? 2 : -Math.ceil(w) + 3), y, fur.inner);
-        }
-      }
+    const foxEar = (side: -1 | 1) => {
+      const rows: [number, number][] = [
+        [-8, -6],
+        [-8, -5],
+        [-9, -5],
+        [-9, -4],
+        [-9, -4],
+        [-10, -4],
+      ];
+      rows.forEach(([a, b], i) => {
+        const y = -8 + i;
+        const x0 = side < 0 ? a : -b;
+        const x1 = side < 0 ? b : -a;
+        box(x0 - 1, y, x1 - x0 + 3, 1, C.ink);
+        box(x0, y, x1 - x0 + 1, 1, i < 2 ? (fur.tip ?? C.ink) : fur.base);
+        if (i > 2) box(x0 + 1, y, Math.max(1, x1 - x0 - 1), 1, fur.inner);
+      });
     };
     foxEar(-1);
     foxEar(1);
