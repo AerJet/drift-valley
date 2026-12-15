@@ -24,7 +24,11 @@ export function CharacterSetup() {
   };
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center overflow-y-auto px-4 py-6">
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.45, ease: 'easeInOut' } }}
+      className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center overflow-y-auto px-4 py-6"
+    >
       <div className="absolute inset-0 bg-gradient-to-b from-dusk/70 via-dusk/45 to-dusk/90" />
 
       <motion.div
@@ -149,6 +153,6 @@ export function CharacterSetup() {
           </CozyButton>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

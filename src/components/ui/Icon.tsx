@@ -30,7 +30,8 @@ export type IconName =
   | 'wifiOff'
   | 'shrine'
   | 'trash'
-  | 'arrow';
+  | 'arrow'
+  | 'logout';
 
 const paths: Record<IconName, JSX.Element> = {
   timer: (
@@ -184,6 +185,12 @@ const paths: Record<IconName, JSX.Element> = {
     </>
   ),
   arrow: <path d="M3 8h10M9.4 4.4 13 8l-3.6 3.6" />,
+  logout: (
+    <>
+      <path d="M6.5 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h2.5" />
+      <path d="M6.5 8h7M10.5 5l3 3-3 3" />
+    </>
+  ),
 };
 
 interface IconProps extends SVGProps<SVGSVGElement> {

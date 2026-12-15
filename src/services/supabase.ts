@@ -34,7 +34,31 @@ export async function sendMagicLink(email: string): Promise<{ ok: boolean; messa
     options: { emailRedirectTo: authRedirectUrl(), shouldCreateUser: true },
   });
   if (error) return { ok: false, message: error.message };
-  return { ok: true, message: 'Check your inbox — the valley sent you a sign-in link.' };
+  return {
+    ok: true,
+    message: 'Check your valley postbox! Click the magic link in your email to enter Drift Valley.',
+  };
+}
+
+/**
+ * After a magic-link (or OAuth) redirect, Supabase leaves its tokens or
+ * code either in the URL hash or in a `?code=` query param. Wipe them so
+ * the address bar reads as a clean valley URL again.
+ */
+export function clearAuthUrlParams() {
+  if (typeof window === 'undefined') return;
+  const { pathname, search, hash } = window.location;
+  const cleanedSearch = search
+    .replace(/([?&])(code|state|error|error_description|error_code)=[^&]*/g, '$1')
+    .replace(/[?&]{2,}/g, (m) => (m.includes('?') ? '?' : '&'))
+    .replace(/[?&]$/, '');
+  if (hash.startsWith('#access_token') || hash.startsWith('#error')) {
+    window.history.replaceState({}, '', `${pathname}${cleanedSearch}`);
+    return;
+  }
+  if (cleanedSearch !== search) {
+    window.history.replaceState({}, '', `${pathname}${cleanedSearch}${hash}`);
+  }
 }
 
 export async function signInWithOAuth(provider: AuthProvider): Promise<{ ok: boolean; message: string }> {
