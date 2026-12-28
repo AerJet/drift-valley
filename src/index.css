@@ -69,7 +69,7 @@
 @layer components {
   /* the one card language of the valley */
   .cozy-card {
-    @apply rounded-2xl border border-wood/60 bg-dusk/80 shadow-cozy backdrop-blur-md;
+    @apply rounded-2xl border border-[#5C4033] bg-dusk/80 shadow-cozy backdrop-blur-md;
     background-image: linear-gradient(180deg, rgba(58, 51, 80, 0.5), rgba(25, 21, 36, 0.72));
   }
 
@@ -122,7 +122,7 @@
   }
 
   .dock-btn {
-    @apply relative grid h-10 w-10 place-items-center rounded-xl border border-cream/10 bg-dusk/70 text-cream/70 backdrop-blur-md transition;
+    @apply relative grid h-10 w-10 place-items-center rounded-xl border border-[#5C4033]/80 bg-dusk/70 text-cream/70 shadow-cozy backdrop-blur-md transition;
   }
   .dock-btn:hover {
     @apply border-sage/60 bg-sage/20 text-cream;

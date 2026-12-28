@@ -7,7 +7,7 @@ import { CharacterSetup } from './components/auth/CharacterSetup';
 import { useGameStore } from './store/useGameStore';
 import { bus } from './services/bus';
 import { audio } from './services/audio';
-import { currentSession, isSupabaseConfigured, loadProfile, saveProfile, supabase } from './services/supabase';
+import { currentSession, clearAuthUrlParams, isSupabaseConfigured, loadProfile, saveProfile, supabase } from './services/supabase';
 import type { SupabaseProfileRow } from './types/game';
 
 function Splash({ show }: { show: boolean }) {
@@ -85,6 +85,7 @@ export default function App() {
     let cancelled = false;
 
     const hydrate = async (userId: string, email: string | null) => {
+      clearAuthUrlParams();
       useGameStore.getState().setCloudSession(userId, email);
       const row = await loadProfile(userId);
       if (!row || cancelled) return;
@@ -110,7 +111,10 @@ export default function App() {
     });
 
     const { data } = supabase?.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) void hydrate(session.user.id, session.user.email ?? null);
+      if (session?.user) {
+        clearAuthUrlParams();
+        void hydrate(session.user.id, session.user.email ?? null);
+      }
     }) ?? { data: null };
 
     return () => {
@@ -161,8 +165,10 @@ export default function App() {
 
       {onboarding && <HudRoot />}
 
-      {!sessionKind && <WelcomeOverlay />}
-      {sessionKind && !onboarding && <CharacterSetup />}
+      <AnimatePresence>
+        {!sessionKind && <WelcomeOverlay key="welcome" />}
+        {sessionKind && !onboarding && <CharacterSetup key="setup" />}
+      </AnimatePresence>
 
       <Splash show={!worldReady} />
     </div>

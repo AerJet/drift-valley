@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { isSupabaseConfigured, sendMagicLink, signInWithOAuth } from '../../services/supabase';
+import { isSupabaseConfigured, sendMagicLink } from '../../services/supabase';
 import { audio } from '../../services/audio';
 import { spring } from '../ui/Panel';
 import { Icon } from '../ui/Icon';
 import { CozyButton } from '../ui/CozyButton';
 
-function PixelLogo() {
+const RESEND_SECONDS = 60;
+
+function PixelCrest() {
   return (
     <div className="flex flex-col items-center">
       <div className="mb-2 flex items-end gap-1.5">
@@ -41,8 +43,16 @@ export function WelcomeOverlay() {
   const dwellers = useGameStore((s) => s.dwellers);
   const beginGuest = useGameStore((s) => s.beginGuest);
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const id = window.setInterval(() => setResendIn((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [resendIn > 0]);
 
   const guest = () => {
     audio.play('chime');
@@ -50,25 +60,32 @@ export function WelcomeOverlay() {
   };
 
   const magic = async () => {
-    if (!email.includes('@')) {
-      setStatus({ ok: false, message: 'That does not look like an email yet.' });
+    if (busy || resendIn > 0) return;
+    setError(null);
+    if (!email.includes('@') || email.trim().length < 5) {
+      setError('That does not look like an email yet.');
+      audio.play('error');
       return;
     }
     setBusy(true);
     const res = await sendMagicLink(email.trim());
     setBusy(false);
-    setStatus(res);
     audio.play(res.ok ? 'pop' : 'error');
-  };
-
-  const oauth = async (provider: 'google' | 'github') => {
-    audio.play('tap');
-    const res = await signInWithOAuth(provider);
-    setStatus(res);
+    if (res.ok) {
+      setSentTo(email.trim());
+      setResendIn(RESEND_SECONDS);
+    } else {
+      setError(res.message);
+    }
   };
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center px-4">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.55, ease: 'easeInOut' } }}
+      className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center px-4"
+    >
       <div className="absolute inset-0 bg-gradient-to-b from-dusk/25 via-dusk/10 to-dusk/70" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,rgba(25,21,36,0.35)_0%,rgba(25,21,36,0)_55%,rgba(25,21,36,0.55)_100%)]" />
 
@@ -79,7 +96,7 @@ export function WelcomeOverlay() {
         className="relative w-[440px] max-w-full"
       >
         <div className="mb-5 text-center">
-          <PixelLogo />
+          <PixelCrest />
         </div>
 
         <div className="cozy-card grain overflow-hidden">
@@ -97,71 +114,101 @@ export function WelcomeOverlay() {
           </div>
 
           <div className="px-4 pb-4 pt-3.5">
-            <p className="mb-3 text-center text-[12px] font-semibold leading-relaxed text-cream/55">
-              A small pixel valley where your focus minutes grow the town. Sit at a desk, keep a timer, raise a companion.
-            </p>
-
-            <CozyButton variant="primary" size="lg" full onClick={guest} icon={<Icon name="leaf" size={15} />}>
-              Enter as Guest
-              <span className="ml-1 font-pixel text-[8px] uppercase tracking-wider text-ink/50">local save</span>
-            </CozyButton>
-
-            <div className="my-3 flex items-center gap-2">
-              <div className="hairline" />
-              <span className="shrink-0 font-pixel text-[8px] uppercase tracking-[0.18em] text-cream/25">or keep it in the cloud</span>
-              <div className="hairline" />
-            </div>
-
-            <div className="flex gap-1.5">
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void magic();
-                  e.stopPropagation();
-                }}
-                type="email"
-                placeholder="you@valley.com"
-                className="cozy-input flex-1"
-              />
-              <CozyButton variant="sage" size="md" onClick={magic} disabled={busy}>
-                {busy ? 'Sending…' : 'Magic link'}
-              </CozyButton>
-            </div>
-
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-              <CozyButton size="sm" variant="ghost" onClick={() => void oauth('google')} icon={<Icon name="lock" size={11} />}>
-                Continue with Google
-              </CozyButton>
-              <CozyButton size="sm" variant="ghost" onClick={() => void oauth('github')} icon={<Icon name="lock" size={11} />}>
-                Continue with GitHub
-              </CozyButton>
-            </div>
-
-            <AnimatePresence>
-              {status && (
+            <AnimatePresence mode="wait" initial={false}>
+              {sentTo ? (
                 <motion.div
-                  initial={{ opacity: 0, y: -4, height: 0 }}
-                  animate={{ opacity: 1, y: 0, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className={`mt-2 overflow-hidden rounded-lg px-2.5 py-2 text-[10.5px] font-bold ${
-                    status.ok ? 'bg-sage/15 text-sageLight' : 'bg-rose/15 text-rose'
-                  }`}
+                  key="postbox"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={spring}
+                  className="text-center"
                 >
-                  {status.message}
+                  <div className="mx-auto mb-2.5 grid h-11 w-11 place-items-center rounded-full border border-sage/40 bg-sage/15">
+                    <Icon name="check" size={18} className="text-sageLight" />
+                  </div>
+                  <p className="text-[12.5px] font-bold leading-relaxed text-cream/85">
+                    Check your valley postbox! Click the magic link in your email to enter Drift Valley.
+                  </p>
+                  <p className="mt-1 text-[10.5px] font-semibold text-cream/40">Sent to {sentTo}</p>
+
+                  <div className="mt-3 flex items-center justify-center gap-2">
+                    <CozyButton
+                      variant="sage"
+                      size="sm"
+                      onClick={() => void magic()}
+                      disabled={busy || resendIn > 0}
+                    >
+                      {resendIn > 0 ? `Resend in ${resendIn}s` : busy ? 'Sending…' : 'Resend magic link'}
+                    </CozyButton>
+                    <button
+                      onClick={() => {
+                        audio.play('tap');
+                        setSentTo(null);
+                        setResendIn(0);
+                      }}
+                      className="text-[10px] font-bold text-cream/35 transition hover:text-cream/70"
+                    >
+                      use a different email
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="form"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={spring}
+                >
+                  <p className="mb-3 text-center text-[12px] font-semibold leading-relaxed text-cream/55">
+                    A small pixel valley where your focus minutes grow the town. Sit at a desk, keep a timer, raise a
+                    companion.
+                  </p>
+
+                  <div className="flex gap-1.5">
+                    <input
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void magic();
+                        e.stopPropagation();
+                      }}
+                      type="email"
+                      placeholder="you@valley.com"
+                      className="cozy-input flex-1"
+                      aria-label="Email address"
+                    />
+                    <CozyButton variant="sage" size="md" onClick={() => void magic()} disabled={busy}>
+                      {busy ? 'Sending…' : 'Send Magic Link'}
+                    </CozyButton>
+                  </div>
+
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4, height: 0 }}
+                        animate={{ opacity: 1, y: 0, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="mt-2 overflow-hidden rounded-lg bg-rose/15 px-2.5 py-2 text-[10.5px] font-bold text-rose"
+                      >
+                        {error}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {!isSupabaseConfigured && (
+                    <p className="mt-2.5 text-center text-[9.5px] font-semibold leading-relaxed text-cream/25">
+                      Cloud sign-in needs Supabase keys — guest mode is the intended way to play on GitHub Pages.
+                    </p>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {!isSupabaseConfigured && (
-              <p className="mt-2.5 text-center text-[9.5px] font-semibold leading-relaxed text-cream/25">
-                Cloud sign-in needs Supabase keys — guest mode is the intended way to play on GitHub Pages.
-              </p>
-            )}
-
-            <div className="mt-3 flex items-center justify-center gap-3 text-[9.5px] font-bold text-cream/25">
+            <div className="mt-3.5 flex items-center justify-center gap-3 text-[9.5px] font-bold text-cream/25">
               <span className="flex items-center gap-1">
-                <Icon name="lock" size={9} /> no account
+                <Icon name="lock" size={9} /> no password
               </span>
               <span className="h-1 w-1 rounded-full bg-cream/20" />
               <span className="flex items-center gap-1">
@@ -172,9 +219,19 @@ export function WelcomeOverlay() {
                 <Icon name="users" size={9} /> drift with friends
               </span>
             </div>
+
+            <div className="my-3 hairline" />
+
+            <button
+              onClick={guest}
+              className="group flex w-full items-center justify-center gap-1.5 text-[10.5px] font-bold text-cream/35 underline-offset-4 transition hover:text-cream/75 hover:underline"
+            >
+              <Icon name="leaf" size={11} className="text-sage/60 transition group-hover:text-sage" />
+              Continue as Guest (Local Save)
+            </button>
           </div>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

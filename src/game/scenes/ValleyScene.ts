@@ -54,6 +54,14 @@ interface Npc {
   nextChat: number;
 }
 
+/* The prettiest corners of the town square, drifted between slowly while
+   the Welcome Screen is up so the valley reads as a living lofi loop. */
+const SCENIC_VIEWS: Vec2[] = [
+  { x: 233, y: 318 }, // cafe patio, morning light
+  { x: 700, y: 330 }, // sunlit plaza & shrine fountain
+  { x: 700, y: 812 }, // riverside bridge
+];
+
 const NPC_LINES = [
   'the river is high today',
   'did you see the shrine?',
@@ -104,6 +112,9 @@ export class ValleyScene extends Phaser.Scene {
   private unsubBus: Array<() => void> = [];
   private lastPublish = 0;
   private transitionLock = false;
+  private cinematic = false;
+  private cinematicViews: Vec2[] = [];
+  private cinematicIndex = 0;
 
   constructor() {
     super('valley');
@@ -271,10 +282,10 @@ export class ValleyScene extends Phaser.Scene {
 
     /* ── camera ── */
     cam.setBounds(0, 0, def.width, def.height);
-    cam.startFollow(this.hero, true, 0.08, 0.08, 0, 54);
     cam.setRoundPixels(true);
     cam.setZoom(this.preferredZoom());
-    cam.setDeadzone(30, 20);
+    if (useGameStore.getState().sessionKind === null) this.startCinematic();
+    else this.resumeFollow();
 
     this.onResize();
 
@@ -318,10 +329,64 @@ export class ValleyScene extends Phaser.Scene {
     return 2;
   }
 
+  /* ── welcome cinematic: the camera breathes over the scenic views ── */
+
+  private startCinematic() {
+    const cam = this.cameras.main;
+    const b = this.layout.bounds;
+    const views = SCENIC_VIEWS.filter(
+      (v) => v.x > b.x && v.x < b.x + b.w && v.y > b.y && v.y < b.y + b.h,
+    );
+    this.cinematicViews = views.length
+      ? views
+      : [{ x: this.layout.def.spawn.pos.x, y: this.layout.def.spawn.pos.y }];
+    this.cinematic = true;
+    this.cinematicIndex = 0;
+    const zoom = this.preferredZoom();
+    cam.setZoom(zoom);
+    this.tweens.add({
+      targets: cam,
+      zoom: zoom * 1.045,
+      duration: 6800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.driftToNextView();
+  }
+
+  private driftToNextView() {
+    if (!this.cinematic) return;
+    const cam = this.cameras.main;
+    const view = this.cinematicViews[this.cinematicIndex % this.cinematicViews.length];
+    this.cinematicIndex += 1;
+    cam.pan(view.x, view.y, 11000, 'Sine.easeInOut', true, () => {
+      if (!this.cinematic) return;
+      this.time.delayedCall(1100, () => this.driftToNextView());
+    });
+  }
+
+  private endCinematic() {
+    if (!this.cinematic) return;
+    this.cinematic = false;
+    const cam = this.cameras.main;
+    cam.panEffect.reset();
+    this.tweens.killTweensOf(cam);
+    cam.setZoom(this.preferredZoom());
+    cam.centerOn(this.hero.x, this.hero.y);
+    this.resumeFollow();
+  }
+
+  private resumeFollow() {
+    const cam = this.cameras.main;
+    cam.startFollow(this.hero, true, 0.08, 0.08, 0, 54);
+    cam.setDeadzone(30, 20);
+  }
+
   private onResize = () => {
     const cam = this.cameras.main;
     const zoom = this.preferredZoom();
-    cam.setZoom(zoom);
+    if (!this.cinematic) cam.setZoom(zoom);
     if (this.lightRect) {
       this.lightRect.setPosition(cam.width / 2, cam.height / 2);
       this.lightRect.setSize(cam.width / zoom, cam.height / zoom);
@@ -514,6 +579,8 @@ export class ValleyScene extends Phaser.Scene {
       if (s.lighting !== prev.lighting) this.applyLighting(s.lighting);
       if (s.profile.look !== prev.profile.look) this.hero.setLook(s.profile.look);
       if (s.radio.playing !== prev.radio.playing) audio.play(s.radio.playing ? 'chime' : 'close');
+      if (!prev.sessionKind && s.sessionKind) this.endCinematic();
+      if (prev.sessionKind && !s.sessionKind) this.startCinematic();
     });
 
     this.unsubBus.push(
@@ -634,7 +701,7 @@ export class ValleyScene extends Phaser.Scene {
 
     let vx = 0;
     let vy = 0;
-    if (!sitting && this.keys) {
+    if (!sitting && !this.cinematic && this.keys) {
       if (this.keys.left.isDown || this.keys.leftArrow.isDown) vx -= 1;
       if (this.keys.right.isDown || this.keys.rightArrow.isDown) vx += 1;
       if (this.keys.up.isDown || this.keys.upArrow.isDown) vy -= 1;

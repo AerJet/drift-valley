@@ -1,10 +1,12 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { ZONE_LIST } from '../../game/world/zones';
 import { Icon } from '../ui/Icon';
 import { spring } from '../ui/Panel';
 import { progressOf } from '../../store/useGameStore';
 import { audio } from '../../services/audio';
+import { signOutCloud } from '../../services/supabase';
 
 function GoldShard() {
   return (
@@ -37,6 +39,9 @@ export function TopPill() {
   const zone = useGameStore((s) => s.zone);
   const dwellers = useGameStore((s) => s.dwellers);
   const connection = useGameStore((s) => s.connection);
+  const sessionKind = useGameStore((s) => s.sessionKind);
+  const email = useGameStore((s) => s.email);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const current = ZONE_LIST.find((z) => z.id === zone) ?? ZONE_LIST[0];
   const pct = progressOf(focus);
@@ -112,7 +117,56 @@ export function TopPill() {
             {connection === 'live' ? 'live' : 'solo'}
           </span>
         </div>
+
+        <button
+          onClick={() => {
+            audio.play(menuOpen ? 'close' : 'open');
+            setMenuOpen((v) => !v);
+          }}
+          aria-label="Settings"
+          aria-expanded={menuOpen}
+          className={`grid h-7 w-7 place-items-center rounded-lg transition ${
+            menuOpen ? 'bg-cream/10 text-cream' : 'text-cream/35 hover:bg-cream/5 hover:text-cream'
+          }`}
+        >
+          <Icon name="chevron" size={13} className={`transition ${menuOpen ? '' : 'rotate-180'}`} />
+        </button>
       </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={spring}
+            className="cozy-card grain absolute left-0 top-[calc(100%+8px)] w-[212px] overflow-hidden p-1.5"
+          >
+            <div className="rounded-lg px-2.5 py-2">
+              <p className="font-pixel text-[8px] uppercase tracking-[0.16em] text-cream/35">Signed in as</p>
+              <p className="mt-0.5 truncate text-[11.5px] font-extrabold text-cream/85">
+                {sessionKind === 'cloud' ? (email ?? 'cloud dweller') : `${name} · guest`}
+              </p>
+              <p className="mt-0.5 text-[10px] font-semibold text-cream/35">
+                {sessionKind === 'cloud' ? 'Save syncing to the cloud' : 'Save kept in this browser'}
+              </p>
+            </div>
+            <div className="my-1 hairline" />
+            <button
+              onClick={() => {
+                audio.play('close');
+                setMenuOpen(false);
+                void signOutCloud();
+                useGameStore.getState().signOutLocal();
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11.5px] font-extrabold text-cream/60 transition hover:bg-rose/15 hover:text-rose"
+            >
+              <Icon name="logout" size={13} />
+              Sign out
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
